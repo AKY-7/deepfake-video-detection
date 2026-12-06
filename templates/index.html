@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Deepfake Video Forensics & Screening System</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #0f172a; color: #f8fafc; margin: 0; padding: 30px 15px; }
+        .container { max-width: 900px; margin: 0 auto; }
+        .header { text-align: center; margin-bottom: 25px; }
+        .header h1 { margin: 0; font-size: 26px; color: #38bdf8; }
+        .header p { color: #94a3b8; margin-top: 6px; font-size: 14px; }
+        .card { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 25px; margin-bottom: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.3); }
+        .upload-zone { border: 2px dashed #475569; border-radius: 8px; padding: 25px; text-align: center; background: #0f172a; }
+        .btn { background: #0284c7; color: white; border: none; padding: 12px 28px; font-size: 15px; font-weight: 600; border-radius: 6px; cursor: pointer; margin-top: 15px; }
+        .btn:hover { background: #0369a1; }
+        .verdict-box { padding: 20px; border-radius: 8px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; }
+        .verdict-fake { background: rgba(220, 38, 38, 0.15); border: 1px solid #ef4444; }
+        .verdict-real { background: rgba(22, 163, 74, 0.15); border: 1px solid #22c55e; }
+        .badge-fake { background: #dc2626; color: white; padding: 6px 14px; border-radius: 20px; font-weight: bold; font-size: 14px; }
+        .badge-real { background: #16a34a; color: white; padding: 6px 14px; border-radius: 20px; font-weight: bold; font-size: 14px; }
+        .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; margin-bottom: 20px; }
+        .metric-card { background: #0f172a; padding: 15px; border-radius: 8px; border: 1px solid #334155; text-align: center; }
+        .metric-val { font-size: 22px; font-weight: bold; color: #38bdf8; }
+        .metric-lbl { font-size: 12px; color: #94a3b8; margin-top: 4px; }
+        .grid-2 { display: grid; grid-template-columns: 1fr 1.6fr; gap: 20px; align-items: center; }
+        .cam-box { background: #0f172a; padding: 15px; border-radius: 8px; border: 1px solid #334155; text-align: center; }
+        .cam-imgs { display: flex; justify-content: center; gap: 10px; margin-top: 10px; }
+        .cam-imgs img { width: 120px; height: 120px; border-radius: 6px; border: 1px solid #475569; }
+        .meta-bar { display: flex; justify-content: space-around; background: #0f172a; padding: 10px; border-radius: 6px; font-size: 13px; color: #cbd5e1; margin-bottom: 20px; }
+        .disclaimer { font-size: 12px; color: #94a3b8; border-top: 1px solid #334155; padding-top: 14px; margin-top: 10px; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1>Deepfake Video Detection & Forensics System</h1>
+        <p>Spatial CNN Facial Artifact Screening • Score Aggregation • Grad-CAM Explainability</p>
+    </div>
+
+    <div class="card">
+        <form method="POST" enctype="multipart/form-data">
+            <div class="upload-zone">
+                <input type="file" name="video" accept=".mp4,.avi,.mov" required style="color:#cbd5e1;">
+                <br>
+                <button type="submit" class="btn">Run Forensic Analysis</button>
+            </div>
+        </form>
+    </div>
+
+    {% if result %}
+    <div class="card">
+        {% if result.error %}
+            <p style="color: #f87171;"><strong>Processing Notice:</strong> {{ result.error }}</p>
+        {% else %}
+            <div class="verdict-box {{ 'verdict-fake' if result.is_fake else 'verdict-real' }}">
+                <div>
+                    <div style="font-size: 12px; color: #94a3b8;">FILE: {{ result.filename }}</div>
+                    <h2 style="margin: 4px 0 0 0; font-size: 20px;">{{ result.label }}</h2>
+                </div>
+                <span class="{{ 'badge-fake' if result.is_fake else 'badge-real' }}">
+                    {{ result.final_score }}% Manipulation Risk
+                </span>
+            </div>
+
+            <div class="meta-bar">
+                <span><strong>Resolution:</strong> {{ result.meta.resolution }}</span>
+                <span><strong>Frame Rate:</strong> {{ result.meta.fps }} FPS</span>
+                <span><strong>Duration:</strong> {{ result.meta.duration }}</span>
+                <span><strong>Sampled Faces:</strong> {{ result.analyzed_frames }} / 15</span>
+            </div>
+
+            <div class="grid-3">
+                <div class="metric-card">
+                    <div class="metric-val">{{ result.final_score }}%</div>
+                    <div class="metric-lbl">Hybrid Video Score (Mean + Top-K)</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-val">{{ result.mean_score }}%</div>
+                    <div class="metric-lbl">Frame-Level Mean Score</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-val">{{ result.peak_score }}%</div>
+                    <div class="metric-lbl">Peak Frame Anomaly Score</div>
+                </div>
+            </div>
+
+            <div class="grid-2">
+                <div class="cam-box">
+                    <strong style="font-size: 13px; color: #e2e8f0;">Peak Frame Grad-CAM Attention</strong>
+                    <div class="cam-imgs">
+                        <div>
+                            <img src="data:image/jpeg;base64,{{ result.face_b64 }}" alt="Face Crop">
+                            <div style="font-size: 11px; color: #94a3b8; margin-top: 4px;">Extracted ROI</div>
+                        </div>
+                        <div>
+                            <img src="data:image/jpeg;base64,{{ result.gradcam_b64 }}" alt="Grad-CAM">
+                            <div style="font-size: 11px; color: #94a3b8; margin-top: 4px;">Artifact Heatmap</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="cam-box">
+                    <strong style="font-size: 13px; color: #e2e8f0;">Temporal Frame-by-Frame Manipulation Score (%)</strong>
+                    <canvas id="frameChart" height="145"></canvas>
+                </div>
+            </div>
+
+            <script>
+                const ctx = document.getElementById('frameChart').getContext('2d');
+                new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: {{ result.frame_labels | tojson }},
+                        datasets: [{
+                            label: 'Manipulation Probability (%)',
+                            data: {{ result.frame_scores | tojson }},
+                            borderColor: '#38bdf8',
+                            backgroundColor: 'rgba(56, 189, 248, 0.15)',
+                            borderWidth: 2,
+                            fill: true,
+                            tension: 0.3,
+                            pointRadius: 4
+                        }]
+                    },
+                    options: {
+                        scales: {
+                            y: { min: 0, max: 100, ticks: { color: '#94a3b8' }, grid: { color: '#334155' } },
+                            x: { ticks: { color: '#94a3b8', maxRotation: 45 }, grid: { display: false } }
+                        },
+                        plugins: { legend: { display: false } }
+                    }
+                });
+            </script>
+        {% endif %}
+
+        <p class="disclaimer">
+            <strong>Ethical & Forensic Limitation Notice:</strong> This system provides an automated machine-learning screening estimate based on sampled facial regions and Grad-CAM spatial attention. Results are intended to assist human reviewers and do not constitute definitive forensic proof.
+        </p>
+    </div>
+    {% endif %}
+</div>
+</body>
+</html>
