@@ -30,7 +30,7 @@ Mean inference time is about 1.19 s per video at 15 sampled frames. See the pape
 
 The model file is about 150 MB, which exceeds GitHub's 100 MB per-file limit for normal commits, so it is distributed as a release asset:
 
-**[PASTE YOUR GITHUB RELEASE LINK HERE]** (Releases -> `v1.0` -> `deepfake_cnn.keras`)
+https://github.com/AKY-7/deepfake-video-detection/releases/download/v1.0/deepfake_cnn.keras (Releases -> `v1.0` -> `deepfake_cnn.keras`)
 
 Download it and place it in the repository root, next to `app.py`:
 
