@@ -1,0 +1,2 @@
+subset,untrimmed_0pct_haar_vs_mtcnn_iou,trimmed_6pct_haar_vs_mtcnn_iou,untrimmed_0pct_roc_auc,untrimmed_0pct_ci_low,untrimmed_0pct_ci_high,trimmed_6pct_roc_auc,trimmed_6pct_ci_low,trimmed_6pct_ci_high
+"160-clip held-out facial-visibility parity subset (80 real, 80 fake; 152 with >=1 Haar face)",0.6491,0.5802,0.9995,0.9981,1.0,0.9972,0.992,1.0
