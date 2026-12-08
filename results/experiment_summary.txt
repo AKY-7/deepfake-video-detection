@@ -5,9 +5,9 @@ test  | Total= 154 (Real=77, Fake=77)   | Real win=[20, 19, 19, 19]     | Fake w
 Target-source overlap train vs test: 0 | train vs val: 0
 Actor overlap train vs test: 0 | train vs val: 0
 Official 518 overlap with train/val: 0
-Valid crops (cap.set window scan) -> Train: 7775 (1593/1600 clips) | Val: 1370 (138/138 clips) | Test: 2162 (153/154 clips)
+Valid crops (main pipeline scan) -> Train: 7775 (1593/1600 clips) | Val: 1370 (138/138 clips) | Test: 2162 (153/154 clips; >=10 valid clips with <15 faces, 1 clip with 0 faces)
 
-=== 2. SEED=42 TWO-STAGE XCEPTION KERAS HISTORY (2 WARMUP + 3 FINE-TUNE EPOCHS) ===
+=== 2. FIXED-SEED (SEED=42) TWO-STAGE XCEPTION KERAS HISTORY (2 WARMUP + 3 FINE-TUNE EPOCHS) ===
 Epoch 1 (Warmup)   | train_loss=0.6958 | train_frame_auc=0.5347 | val_loss=0.6911 | val_frame_auc=0.5377
 Epoch 2 (Warmup)   | train_loss=0.6812 | train_frame_auc=0.5855 | val_loss=0.6865 | val_frame_auc=0.5728
 Epoch 3 (FineTune) | train_loss=0.5494 | train_frame_auc=0.8163 | val_loss=0.5045 | val_frame_auc=0.8653
@@ -47,13 +47,11 @@ Original (c0)  | N=153 | Acc@tau*=83.01% | Prec=80.49% | Rec=86.84% | AUC=0.9115
 H.264 c23      | N=153 | Acc@tau*=75.16% | Prec=68.63% | Rec=92.11% | AUC=0.9019 [0.8542, 0.9442] | Oracle Acc@0.6642=83.66%
 H.264 c40      | N=152 | Acc@tau*=57.24% | Prec=81.25% | Rec=17.33% | AUC=0.7449 [0.6611, 0.8206] | Oracle Acc@0.0263=70.39%
 
-=== 9. ACTUAL 154-CLIP HELD-OUT TEST ROI PARITY (77 AUTHENTIC, 77 MANIPULATED; SEQUENTIAL SCAN) ===
-Clips: 154 total | 154 valid (>=1 face) | 0 no-face | 24 partial (<15 faces)
-Mean 0%-Haar vs 6%-Haar box IoU: 0.7849
-0%-Trimmed Haar Hybrid ROC-AUC: 0.9228 [0.8782, 0.9605]
-6%-Trimmed Haar Hybrid ROC-AUC: 0.9317 [0.8895, 0.9680]
-0%-Trimmed Haar Mean   ROC-AUC: 0.9290 [0.8857, 0.9645]
-6%-Trimmed Haar Mean   ROC-AUC: 0.9366 [0.8965, 0.9713]
+=== 9. ACTUAL 154-CLIP HELD-OUT TEST ROI PARITY (77 AUTHENTIC, 77 MANIPULATED; NP.LINSPACE + CAP.SET SEEK) ===
+Clips: 154 total | 154 valid (>=1 face) | 0 no-face | 126 with 15 faces | 28 partial (<15 faces) | 2,184 crops
+Hybrid ROC-AUC -> 0%-Haar: 0.9300 [0.8890, 0.9660] | 6%-Haar: 0.9411 [0.9029, 0.9739] | Paired diff (0% - 6%): -0.0111 [-0.0336, +0.0088]
+Mean   ROC-AUC -> 0%-Haar: 0.9344 [0.8946, 0.9676] | 6%-Haar: 0.9395 [0.9012, 0.9703] | Paired diff (0% - 6%): -0.0051 [-0.0251, +0.0152]
+Accuracy @ tau*=0.2517 -> 0%-Haar: 84.42% | 6%-Haar: 87.01%
 
 === 10. GRAD-CAM FAITHFULNESS & PAIRED BASELINE COMPARISONS (N=50 MANIPULATED TEST CROPS, 95% BOOTSTRAP CI) ===
 Xception Logit Grad-CAM | Deletion AUC = 0.3237 [0.2444, 0.4074] | Insertion AUC = 0.3667 [0.2673, 0.4683]
