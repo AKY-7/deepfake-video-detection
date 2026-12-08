@@ -1,0 +1,6 @@
+epoch,phase,train_loss,train_frame_auc,val_loss,val_frame_auc
+1,Warmup,0.6958,0.5347,0.6911,0.5377
+2,Warmup,0.6812,0.5855,0.6865,0.5728
+3,Fine-Tune,0.5494,0.8163,0.5045,0.8653
+4,Fine-Tune,0.2593,0.9648,0.6853,0.9058
+5,Fine-Tune,0.1146,0.9946,0.504,0.9107
