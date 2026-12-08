@@ -1,28 +1,30 @@
-Using dataset root: /kaggle/input/datasets/reubensuju/celeb-df-v2
 === 1. LEAK-FREE & WINDOW-MATCHED DATASET AUDIT ===
 train | Total=1600 (Real=800, Fake=800) | Real win=[200, 200, 200, 200] | Fake win=[200, 200, 200, 200]
-val   | Total= 138 (Real=69, Fake=69) | Real win=[18, 17, 17, 17] | Fake win=[18, 17, 17, 17]
-test  | Total= 154 (Real=77, Fake=77) | Real win=[20, 19, 19, 19] | Fake win=[20, 19, 19, 19]
+val   | Total= 138 (Real=69, Fake=69)   | Real win=[18, 17, 17, 17]     | Fake win=[18, 17, 17, 17]
+test  | Total= 154 (Real=77, Fake=77)   | Real win=[20, 19, 19, 19]     | Fake win=[20, 19, 19, 19]
 Target-source overlap train vs test: 0 | train vs val: 0
 Actor overlap train vs test: 0 | train vs val: 0
 Official 518 overlap with train/val: 0
+Valid crops (cap.set window scan) -> Train: 7775 (1593/1600 clips) | Val: 1370 (138/138 clips) | Test: 2162 (153/154 clips)
 
-Extracting windowed facial crops (0% trim)...
-Valid crops -> Train: 7775 (1593/1600 clips) | Val: 1370 (138/138 clips) | Test: 2162 (153/154 clips)
+=== 2. SEED=42 TWO-STAGE XCEPTION KERAS HISTORY (2 WARMUP + 3 FINE-TUNE EPOCHS) ===
+Epoch 1 (Warmup)   | train_loss=0.6958 | train_frame_auc=0.5347 | val_loss=0.6911 | val_frame_auc=0.5377
+Epoch 2 (Warmup)   | train_loss=0.6812 | train_frame_auc=0.5855 | val_loss=0.6865 | val_frame_auc=0.5728
+Epoch 3 (FineTune) | train_loss=0.5494 | train_frame_auc=0.8163 | val_loss=0.5045 | val_frame_auc=0.8653
+Epoch 4 (FineTune) | train_loss=0.2593 | train_frame_auc=0.9648 | val_loss=0.6853 | val_frame_auc=0.9058
+Epoch 5 (FineTune) | train_loss=0.1146 | train_frame_auc=0.9946 | val_loss=0.5040 | val_frame_auc=0.9107
 
-Training primary two-stage Xception (seed=42)...
+=== 3. VALIDATION CALIBRATION (FULL VAL SPLIT) ===
+Val Clips=138 | Mean Rule -> Val AUC=0.9576, tau*_mean=0.17671 (0.1767), Val Acc=89.86% (124/138)
+Val Clips=138 | Hybrid K=3 -> Val AUC=0.9517, tau*_hyb=0.25166 (0.2517), Val Acc=89.13% (123/138; 122/138 at rounded 0.2517)
 
-=== 2. VALIDATION CALIBRATION (FULL VAL SPLIT) ===
-Val Clips=138 | Mean Rule -> Val AUC=0.9576, tau*_mean=0.1767, Val Acc=89.86% (124/138)
-Val Clips=138 | Hybrid K=3 -> Val AUC=0.9517, tau*_hyb=0.2517, Val Acc=89.13% (123/138)
+=== 4. 3-SEED VIDEO-LEVEL BACKBONE COMPARISON (SAME LEAK-FREE SPLIT) ===
+Frozen MobileNetV2       | Video ROC-AUC = 0.7635 +/- 0.0065 | Video Acc = 70.59% +/- 1.92%
+Fine-Tuned MobileNetV2   | Video ROC-AUC = 0.8140 +/- 0.0033 | Video Acc = 75.16% +/- 1.07%
+Frozen Xception          | Video ROC-AUC = 0.7233 +/- 0.0020 | Video Acc = 63.83% +/- 0.31%
+Fine-Tuned Xception      | Video ROC-AUC = 0.9284 +/- 0.0122 | Video Acc = 85.40% +/- 1.72%
 
-=== 3. 3-SEED VIDEO-LEVEL BACKBONE COMPARISON (SAME LEAK-FREE SPLIT) ===
-Frozen MobileNetV2       | Video ROC-AUC = 0.7635 ± 0.0065 | Video Acc = 70.59% ± 1.92%
-Fine-Tuned MobileNetV2   | Video ROC-AUC = 0.8140 ± 0.0033 | Video Acc = 75.16% ± 1.07%
-Frozen Xception          | Video ROC-AUC = 0.7233 ± 0.0020 | Video Acc = 63.83% ± 0.31%
-Fine-Tuned Xception      | Video ROC-AUC = 0.9284 ± 0.0122 | Video Acc = 85.40% ± 1.72%
-
-=== 4. TABLE V ABLATION ON LEAK-FREE TEST SET ===
+=== 5. TABLE V ABLATION ON LEAK-FREE TEST SET (N=153 VALID CLIPS) ===
 V1: MobileNetV2 (Frozen)   | Acc= 71.90% | Prec= 70.89% | Rec= 73.68% | F1=0.7226 | AUC=0.7587 [0.6786, 0.8313] | TP=56, FP=23, TN=54, FN=20
 V2: Xception (tau=0.50)    | Acc= 79.74% | Prec= 97.87% | Rec= 60.53% | F1=0.7480 | AUC=0.9159 [0.8693, 0.9556] | TP=46, FP=1, TN=76, FN=30
 V2': Xception + Youden     | Acc= 82.35% | Prec= 81.01% | Rec= 84.21% | F1=0.8258 | AUC=0.9159 [0.8707, 0.9564] | TP=64, FP=15, TN=62, FN=12
@@ -31,23 +33,39 @@ V4: + Hybrid + Youden      | Acc= 83.01% | Prec= 80.49% | Rec= 86.84% | F1=0.835
 Paired diff (V3/V4 - V2): -0.0044 [-0.0113, +0.0021]
 ECDF Medians/IQRs -> Real: 8.54% [1.43%, 22.65%] | Fake: 67.46% [47.11%, 81.49%]
 
-=== 5. PARTIALLY SPLICED CLIP TEST (N=100 CLIPS: 50 INTACT REAL + 50 CROSS-IDENTITY SPLICED) ===
+=== 6. PARTIALLY SPLICED CLIP TEST (N=100 HELD-OUT TEST CLIPS: 50 INTACT REAL + 50 CROSS-IDENTITY SPLICED) ===
 k=3/15 (20.0%) | Mean AUC=0.7788 | Hybrid AUC=0.8104 | Delta=+0.0317 [+0.0122, +0.0570]
 k=5/15 (33.3%) | Mean AUC=0.8316 | Hybrid AUC=0.8564 | Delta=+0.0254 [+0.0036, +0.0540]
 
-=== 6. OFFICIAL 518-VIDEO TEST LIST (ZERO VIDEO/TARGET-SOURCE OVERLAP WITH TRAIN/VAL) ===
-Valid=518 | Acc=86.10% | Prec=89.41% | Rec=89.41% | F1=0.8941 | AUC=0.9245 [0.8988, 0.9475]
+=== 7. OFFICIAL 518-VIDEO TEST LIST (ZERO VIDEO/TARGET-SOURCE OVERLAP WITH TRAIN/VAL) ===
+Valid=518 (340 Fake, 178 Real; shares 31/56 actor IDs with train)
+Hybrid (tau*=0.2517)     | Acc=86.10% | Prec=89.41% | Rec=89.41% | F1=0.8941 | AUC=0.9245 [0.8988, 0.9475] | TP=304, FP=36, TN=142, FN=36 (FPR=20.22%)
+Mean   (tau*_mean=0.1767)| Acc=85.52% | Prec=92.06% | Rec=85.29% | F1=0.8855 | AUC=0.9277 [0.9032, 0.9496]
 
-=== 7. FULL HELD-OUT TEST SET H.264 COMPRESSION (ALL 153 CLIPS) ===
-Original (c0)  | N=153 | Acc@tau*=83.01% | Prec=80.49% | Rec=86.84% | AUC=0.9115 [0.8630, 0.9520] | Acc@recal(0.4351)=84.31%
-H.264 c23      | N=153 | Acc@tau*=75.16% | Prec=68.63% | Rec=92.11% | AUC=0.9019 [0.8542, 0.9442] | Acc@recal(0.6642)=83.66%
-H.264 c40      | N=152 | Acc@tau*=57.24% | Prec=81.25% | Rec=17.33% | AUC=0.7449 [0.6611, 0.8206] | Acc@recal(0.0263)=70.39%
+=== 8. FULL HELD-OUT TEST SET H.264 COMPRESSION (ALL 153 CLIPS) ===
+Original (c0)  | N=153 | Acc@tau*=83.01% | Prec=80.49% | Rec=86.84% | AUC=0.9115 [0.8630, 0.9520] | Oracle Acc@0.4351=84.31%
+H.264 c23      | N=153 | Acc@tau*=75.16% | Prec=68.63% | Rec=92.11% | AUC=0.9019 [0.8542, 0.9442] | Oracle Acc@0.6642=83.66%
+H.264 c40      | N=152 | Acc@tau*=57.24% | Prec=81.25% | Rec=17.33% | AUC=0.7449 [0.6611, 0.8206] | Oracle Acc@0.0263=70.39%
 
-=== 8. GRAD-CAM FAITHFULNESS VS. CENTERED GAUSSIAN & RANDOM BASELINES (N=50) ===
-Xception Grad-CAM | Deletion AUC=0.3192 | Insertion AUC=0.3631
-Centered Gaussian | Deletion AUC=0.3376 | Insertion AUC=0.3446
-Uniform Random    | Deletion AUC=0.2873 | Insertion AUC=0.2962
+=== 9. ACTUAL 154-CLIP HELD-OUT TEST ROI PARITY (77 AUTHENTIC, 77 MANIPULATED; SEQUENTIAL SCAN) ===
+Clips: 154 total | 154 valid (>=1 face) | 0 no-face | 24 partial (<15 faces)
+Mean 0%-Haar vs 6%-Haar box IoU: 0.7849
+0%-Trimmed Haar Hybrid ROC-AUC: 0.9228 [0.8782, 0.9605]
+6%-Trimmed Haar Hybrid ROC-AUC: 0.9317 [0.8895, 0.9680]
+0%-Trimmed Haar Mean   ROC-AUC: 0.9290 [0.8857, 0.9645]
+6%-Trimmed Haar Mean   ROC-AUC: 0.9366 [0.8965, 0.9713]
+
+=== 10. GRAD-CAM FAITHFULNESS & PAIRED BASELINE COMPARISONS (N=50 MANIPULATED TEST CROPS, 95% BOOTSTRAP CI) ===
+Xception Logit Grad-CAM | Deletion AUC = 0.3237 [0.2444, 0.4074] | Insertion AUC = 0.3667 [0.2673, 0.4683]
+Centered Gaussian       | Deletion AUC = 0.3440 [0.2617, 0.4315] | Insertion AUC = 0.3547 [0.2539, 0.4586]
+Uniform Random          | Deletion AUC = 0.3151 [0.2347, 0.4005] | Insertion AUC = 0.3141 [0.2336, 0.3968]
+Paired Insertion (Grad-CAM - Random)  : +0.0526 [+0.0179, +0.0866] (wins: 39/50 crops)
+Paired Insertion (Grad-CAM - Gaussian): +0.0119 [-0.0056, +0.0296] (not statistically significant)
+Paired Deletion  (Grad-CAM - Gaussian): -0.0203 [-0.0425, +0.0021] (borderline)
+Paired Deletion  (Grad-CAM - Random)  : +0.0085 [-0.0240, +0.0402] (no significant difference)
+
+=== 11. SAMPLING DENSITY & LOCAL CPU LATENCY ===
 N_max= 3 | Val AUC=0.9546 | Test AUC=0.8776
-N_max= 5 | Val AUC=0.9502 | Test AUC=0.8951
-N_max=10 | Val AUC=0.9517 | Test AUC=0.9139
-N_max=15 | Val AUC=0.9517 | Test AUC=0.9115
+N_max= 5 | Val AUC=0.9502 | Test AUC=0.8951 | CPU Latency=567.6 ms  (1.76 videos/s)
+N_max=10 | Val AUC=0.9517 | Test AUC=0.9139 | CPU Latency=977.0 ms  (1.02 videos/s)
+N_max=15 | Val AUC=0.9517 | Test AUC=0.9115 | CPU Latency=1186.1 ms (0.84 videos/s)
